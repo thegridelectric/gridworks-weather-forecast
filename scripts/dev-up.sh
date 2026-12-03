@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 set -a; . scripts/dev.env; set +a
-export GWWF_G_NODE_PATH="$PWD/scripts/dev-g.node.gt.json"
+export GWWF_G_NODE_PATH="$PWD/dev-universe/d1.weather-g.node.gt-006.json"
 case "$GWWF_RABBIT__URL" in
   *localhost*|*127.0.0.1*) ;;
   *) echo "refusing: GWWF_RABBIT__URL is not a local broker" >&2; exit 1 ;;

@@ -152,7 +152,9 @@ scripts/dev-down.sh      # stop both and drop the DB volume
 `dev-up.sh` is the whole dev loop: it tears down any previous dev run,
 brings up the compose Postgres empty (host port 5436), migrates it,
 starts the actor and the read API under `scripts/dev.env` with the dev
-identity `scripts/dev-g.node.gt.json`, and mints every record in
+identity `dev-universe/d1.weather-g.node.gt-006.json` (a copy of the
+registry's dev-universe export at the commit in
+`dev-universe/REGISTRY_COMMIT`), and mints every record in
 `dev-records/` over the bus in referential order. The actor's log is
 `~/.local/state/gridworks/weather-forecast/log/d1.weather.log`; `.dev/`
 has the pids. The pieces by hand, against a filled `.env` (copy
@@ -185,3 +187,31 @@ adapter tests are env-gated: `GWWF_LIVE_NWS=1 uv run pytest
 tests/test_nws_live.py`. Do not point `GWWF_TEST_RABBIT_URL` at the dev
 broker while a dev actor runs on it: both answer to `d1.weather`, so the
 running actor consumes the suite's create commands.
+
+## The image
+
+Each push to `main` that changes the code, the migrations, the dev
+records, the identity file or the Dockerfile builds one image for
+linux/amd64 and linux/arm64 and pushes it to
+`ghcr.io/thegridelectric/gwwf`, tagged `<YYYYMMDD>__<short sha>` (the
+commit's UTC date and its first seven hex) and `latest`. Pin the dated
+tag; the full commit sha is inside the image as the label
+`org.opencontainers.image.revision`.
+
+The image runs `gwwf`, and its command picks the process: `api` by
+default, `rabbit`, or `create` for one record from `dev-records/`. The
+schema is created with alembic from the same image. The dev-universe
+identity is inside it at `/weather/g.node.gt.json`, which
+`GWWF_G_NODE_PATH` already names, so a `d1` run sets nothing for
+identity. Every other setting is a `GWWF_` environment variable; there is
+no `.env` in the image.
+
+```
+docker run --env-file weather.env --entrypoint alembic ghcr.io/thegridelectric/gwwf:<tag> upgrade head
+docker run --env-file weather.env ghcr.io/thegridelectric/gwwf:<tag> rabbit
+docker run --env-file weather.env -p 8531:8531 ghcr.io/thegridelectric/gwwf:<tag> api
+```
+
+A local build is `docker build -t gwwf:<YYYYMMDD>__<short sha>__dirty .`:
+no registry prefix, so it cannot be pushed by mistake, and the `__dirty`
+suffix says the tree it came from is not a commit.

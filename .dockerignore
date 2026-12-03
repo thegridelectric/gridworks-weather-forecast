@@ -1,0 +1,13 @@
+# The build context is only what the Dockerfile copies. Everything else
+# stays out, the .env files above all.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+!alembic.ini
+!alembic/
+!dev-records/
+!dev-universe/
+**/__pycache__
