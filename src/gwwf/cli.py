@@ -19,7 +19,7 @@ from pathlib import Path
 import dotenv
 import uvicorn
 
-from gwwf.config import GwwfSettings
+from gwwf.config import load_settings
 from gwwf.create import VERDICT_TIMEOUT_S, send_command, send_create
 from gwwf.record_broadcast import RecordWord, record_name
 from gwwf.sema.codec import default_codec
@@ -31,7 +31,7 @@ ARCHIVE_VERDICT_TIMEOUT_S = 90.0
 
 
 def _run_rabbit() -> None:
-    actor = WeatherActor(GwwfSettings())
+    actor = WeatherActor(load_settings())
     actor.start()
     try:
         while actor.main_loop_running:
@@ -41,7 +41,7 @@ def _run_rabbit() -> None:
 
 
 def _run_api() -> None:
-    settings = GwwfSettings()
+    settings = load_settings()
     uvicorn.run(
         "gwwf.api:app",
         factory=True,
@@ -55,7 +55,7 @@ def _run_create(path: str) -> None:
     record = default_codec.from_dict(payload)
     if not isinstance(record, RecordWord):
         sys.exit(f"✗ {record.type_name} is not a weather record word")
-    chash, verdict = send_create(GwwfSettings(), record)
+    chash, verdict = send_create(load_settings(), record)
     if verdict is None:
         sys.exit(
             f"✗ no verdict within {VERDICT_TIMEOUT_S:.0f}s (command "
@@ -77,7 +77,7 @@ def _run_archive(args: argparse.Namespace) -> None:
         created_ms=int(time.time() * 1000),
     )
     chash, verdict = send_command(
-        GwwfSettings(), cmd, timeout_s=ARCHIVE_VERDICT_TIMEOUT_S
+        load_settings(), cmd, timeout_s=ARCHIVE_VERDICT_TIMEOUT_S
     )
     if verdict is None:
         sys.exit(

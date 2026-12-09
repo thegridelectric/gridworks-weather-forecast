@@ -16,12 +16,16 @@ def test_the_minter_uses_its_own_broker_client_when_set() -> None:
             private_key_path=Path("/certs/weather-minter.pem"),
         ),
     )
-    settings = GwwfSettings(service_alias="hw1.isone.weather", minter_rabbit=minter)
+    settings = GwwfSettings(
+        announce_startup_delay_s=0,
+        service_alias="hw1.isone.weather",
+        minter_rabbit=minter,
+    )
     got = minter_settings(settings)
     assert got.service_alias == "hw1.weatherminter"
     assert got.rabbit is minter
 
 
 def test_the_minter_falls_back_to_the_actors_client() -> None:
-    settings = GwwfSettings(service_alias="d1.weather")
+    settings = GwwfSettings(announce_startup_delay_s=0, service_alias="d1.weather")
     assert minter_settings(settings).rabbit is settings.rabbit

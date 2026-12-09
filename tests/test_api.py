@@ -19,7 +19,9 @@ from gwwf.db.store import save_last_observation, store_forecast
 def client_for(pg_url: str) -> TestClient:
     from pydantic import SecretStr
 
-    return TestClient(create_app(GwwfSettings(db_url=SecretStr(pg_url))))
+    return TestClient(
+        create_app(GwwfSettings(announce_startup_delay_s=0, db_url=SecretStr(pg_url)))
+    )
 
 
 def test_record_listings_and_latest_pulls(db_session: Session, pg_url: str) -> None:

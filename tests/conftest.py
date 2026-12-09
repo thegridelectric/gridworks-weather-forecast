@@ -53,6 +53,7 @@ def migrated_engine(pg_url: str) -> Iterator[Engine]:
 
     saved = os.environ.get("GWWF_DB_URL")
     os.environ["GWWF_DB_URL"] = pg_url  # alembic env.py reads GwwfSettings
+    os.environ["GWWF_ANNOUNCE_STARTUP_DELAY_S"] = "0"
     try:
         config = Config(str(REPO_ROOT / "alembic.ini"))
         config.set_main_option("script_location", str(REPO_ROOT / "alembic"))

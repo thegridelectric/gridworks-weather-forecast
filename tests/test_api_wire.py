@@ -99,7 +99,9 @@ class OneOfEachSource:
         return FORECAST if bundle_name == BUNDLE.name else None
 
 
-client = TestClient(create_app(GwwfSettings(), source=OneOfEachSource()))
+client = TestClient(
+    create_app(GwwfSettings(announce_startup_delay_s=0), source=OneOfEachSource())
+)
 PARTY = "d1-weather"  # hyphenated GNodeAlias — gwwf is a GNode
 
 

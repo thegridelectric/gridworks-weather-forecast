@@ -60,6 +60,7 @@ class Rig:
     ) -> None:
         self.actor = WeatherActor(
             GwwfSettings(
+                announce_startup_delay_s=0,
                 db_url=SecretStr(pg_url),
                 g_node_path=g_node_file(tmp_path),
                 service_alias=SERVICE_ALIAS,
@@ -193,3 +194,14 @@ def test_a_failed_build_is_tried_again_with_no_create(
     rig.actor.tick(T0 + BUILD_RETRY_S)
     assert [f.bundle_name for f in rig.forecasts()] == [BUNDLE_NAME]
     assert len(rig.glitches()) == 1
+
+
+def test_no_tick_until_the_channel_is_up_and_the_delay_has_passed(
+    pg_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rig = Rig(pg_url, tmp_path, monkeypatch, fake_adapters(T0))
+    actor = rig.actor
+    actor.emit_from_mono = 130.0
+    assert not actor.emitting(channel_up=False, now_mono=130.0)
+    assert not actor.emitting(channel_up=True, now_mono=129.0)
+    assert actor.emitting(channel_up=True, now_mono=130.0)

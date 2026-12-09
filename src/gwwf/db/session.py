@@ -12,7 +12,7 @@ from functools import lru_cache
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from gwwf.config import GwwfSettings
+from gwwf.config import GwwfSettings, load_settings
 
 
 def session_factory_from(settings: GwwfSettings) -> sessionmaker[Session]:
@@ -26,7 +26,7 @@ def session_factory_from(settings: GwwfSettings) -> sessionmaker[Session]:
 
 @lru_cache(maxsize=1)
 def _session_factory() -> sessionmaker[Session]:
-    return session_factory_from(GwwfSettings())
+    return session_factory_from(load_settings())
 
 
 def SessionLocal() -> Session:
