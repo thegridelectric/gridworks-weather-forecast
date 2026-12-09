@@ -12,7 +12,7 @@ root_path = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root_path))
 
 from gwwf.db.models import Base  # SQLAlchemy metadata
-from gwwf.config import GwwfSettings
+from gwwf.config import load_settings
 
 # -----------------------------------------------------------------------------
 # Alembic Config
@@ -28,7 +28,7 @@ target_metadata = Base.metadata
 # -----------------------------------------------------------------------------
 # Database URL (from our pydantic Settings)
 # -----------------------------------------------------------------------------
-settings = GwwfSettings()
+settings = load_settings()
 db_url = settings.db_url.get_secret_value()
 config.set_main_option("sqlalchemy.url", db_url)
 

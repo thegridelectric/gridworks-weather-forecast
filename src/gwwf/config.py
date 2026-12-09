@@ -40,6 +40,11 @@ class GwwfSettings(GNodeSettings):
     my_super_alias: str = "d1.super"
     my_time_coordinator_alias: str = "d1.time"
 
+    # Seconds from start to the first tick. Rabbit discards a broadcast
+    # no queue is bound for, so in a stack that starts all at once the
+    # journal must bind before the first emissions go out.
+    announce_startup_delay_s: int
+
     # The actor's one clock. Wall is the fleet; Timestep runs plant time
     # from the time coordinator's sim.timestep broadcasts.
     clock_source: ClockSource = ClockSource.Wall
@@ -56,3 +61,8 @@ class GwwfSettings(GNodeSettings):
         env_nested_delimiter="__",
         extra="ignore",
     )
+
+
+def load_settings() -> GwwfSettings:
+    """Settings from the environment; the startup delay has no default."""
+    return GwwfSettings()  # type: ignore[call-arg]

@@ -367,6 +367,7 @@ def test_d1_weather_boots_emits_and_recovers_across_restart(
 ) -> None:
     provision_topology(rabbit_url)
     settings = GwwfSettings(
+        announce_startup_delay_s=0,
         rabbit=RabbitBrokerClient(url=SecretStr(rabbit_url)),
         db_url=SecretStr(pg_url),
         g_node_path=g_node_file(tmp_path),
@@ -469,6 +470,7 @@ def test_create_round_mints_records_onto_empty_service(
     emitting without a restart."""
     provision_topology(rabbit_url)
     settings = GwwfSettings(
+        announce_startup_delay_s=0,
         rabbit=RabbitBrokerClient(url=SecretStr(rabbit_url)),
         db_url=SecretStr(pg_url),
         g_node_path=g_node_file(tmp_path),
@@ -545,6 +547,7 @@ def test_station_without_observation_path_still_forecasts(
     the bundles that bind its channels still forecast."""
     provision_topology(rabbit_url)
     settings = GwwfSettings(
+        announce_startup_delay_s=0,
         rabbit=RabbitBrokerClient(url=SecretStr(rabbit_url)),
         db_url=SecretStr(pg_url),
         g_node_path=g_node_file(tmp_path),

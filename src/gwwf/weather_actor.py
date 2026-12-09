@@ -11,7 +11,10 @@ legal boot state — the actor is the create command's consumer, so it
 necessarily runs before any records exist; no records means an idle
 scheduler, never a boot failure. Plant time comes from one `Clock`
 (`clock.py`): the wall, or the time coordinator's steps through gwbase's
-`on_simulated_time`, each answered with `sim.ready` after the tick. The
+`on_simulated_time`, each answered with `sim.ready` after the tick. No
+tick runs until the broker channel is up and the startup delay has
+passed: rabbit discards a broadcast no queue is bound for, and a journal
+starting with the actor binds its queue a moment later. The
 scheduler is built on the main loop's thread, at the first tick and
 after each applied create, from the records and the clock's now; a
 stream with no published state at or before now emits on that first
@@ -267,6 +270,9 @@ class WeatherActor(GridworksActor):
         self.scheduler_stale.set()
         # Plant time before which a failed build is not tried again.
         self.build_retry_at_s: int | None = None
+        # Monotonic time before which no tick runs; set at start.
+        self.announce_startup_delay_s = settings.announce_startup_delay_s
+        self.emit_from_mono: float = 0.0
         self.main_thread = threading.Thread(target=self.main, daemon=True)
 
     # ------------------------------------------------------------------
@@ -441,6 +447,7 @@ class WeatherActor(GridworksActor):
     # ------------------------------------------------------------------
 
     def local_start(self) -> None:
+        self.emit_from_mono = time.monotonic() + self.announce_startup_delay_s
         self._main_loop_running = True
         self.main_thread.start()
 
@@ -477,10 +484,19 @@ class WeatherActor(GridworksActor):
             self.clock.wait(TICK_S)
             if not self._main_loop_running:
                 return
+            if not self.emitting(channel_up=self.consuming, now_mono=time.monotonic()):
+                continue
             try:
                 self.tick(self.clock.now())
             except Exception:  # noqa: BLE001 -- the loop must survive anything
                 self.logger.exception("scheduler tick failed")
+
+    def emitting(self, *, channel_up: bool, now_mono: float) -> bool:
+        """Whether a tick may run: the broker channel is up and the startup
+        delay has passed. Until then nothing is built or sent; the first
+        tick then emits what is due, so no emission is lost to a journal
+        that bound its queue after the actor started."""
+        return channel_up and now_mono >= self.emit_from_mono
 
     def tick(self, now_s: int) -> None:
         """One pass of plant time: rebuild the scheduler if the records

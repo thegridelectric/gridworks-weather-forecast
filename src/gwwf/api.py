@@ -27,7 +27,7 @@ from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 
-from gwwf.config import GwwfSettings
+from gwwf.config import GwwfSettings, load_settings
 from gwwf.db.session import session_factory_from
 from gwwf.db.store import (
     forecast_by_uid,
@@ -122,7 +122,7 @@ def create_app(
     settings: GwwfSettings | None = None, *, source: WeatherReads | None = None
 ) -> FastAPI:
     """Build the read façade; the party segment is the hyphenated alias."""
-    settings = settings or GwwfSettings()
+    settings = settings or load_settings()
     reads: WeatherReads = source if source is not None else StoreReads(settings)
     party = settings.service_alias.replace(".", "-")  # LRH, as in routing keys
 
